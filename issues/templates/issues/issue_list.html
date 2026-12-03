@@ -1,0 +1,37 @@
+{% extends "issues/base.html" %}
+
+{% block content %}
+<table border='1'>
+  <tr>
+    <th>Issue title</th>
+    <th>Status</th>
+    <th>Priority</th>
+    <th>Category</th>
+    <th>Age</th>
+  </tr>
+  {% for issue in page_obj %}
+    <tr>
+        <td>
+        <a href="{% url 'issue_detail' issue.pk %}">
+            {{ issue.issue_title }}
+        </a>
+        </td>
+        <td>{{ issue.status }}</td>
+        <td>{{ issue.priority }}</td>
+        <td>{{ issue.category }}</td>
+        <td>{{ issue.created_at|timesince }}</td>
+
+    </tr>
+  {% endfor %}
+</table>
+{% if page_obj.has_previous %}
+    <a href="{% querystring page=page_obj.previous_page_number %}">Previous</a>
+{% endif %}
+
+Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+
+{% if page_obj.has_next %}
+    <a href="{% querystring page=page_obj.next_page_number %}">Next</a>
+{% endif %}
+{% endblock %}
+

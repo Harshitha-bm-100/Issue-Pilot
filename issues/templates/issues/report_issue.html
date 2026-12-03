@@ -1,0 +1,51 @@
+{% extends "issues/base.html" %}
+
+{% block content %}
+<div style="max-width: 520px; margin: 32px auto; font-family: Arial, sans-serif;">
+    <h2>Report an issue</h2>
+
+    <form method="post">
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+
+        <div style="margin-bottom: 20px;">
+            <label for="reporter_name" style="display: block; margin-bottom: 6px;">Name</label>
+            <input id="reporter_name" type="text" name="reporter_name"
+                   value="{{ form.reporter_name.value|default_if_none:'' }}"
+                   style="width: 100%; padding: 8px; box-sizing: border-box;">
+            {{ form.reporter_name.errors }}
+        </div>
+
+        <div style="margin-bottom: 20px;">
+            <label for="reporter_email" style="display: block; margin-bottom: 6px;">Email</label>
+            <input id="reporter_email" type="email" name="reporter_email"
+                   value="{{ form.reporter_email.value|default_if_none:'' }}"
+                   style="width: 100%; padding: 8px; box-sizing: border-box;">
+            {{ form.reporter_email.errors }}
+        </div>
+
+        <div style="margin-bottom: 20px;">
+            <label for="issue_title" style="display: block; margin-bottom: 6px;">Issue title</label>
+            <input id="issue_title" type="text" name="issue_title"
+                   value="{{ form.issue_title.value|default_if_none:'' }}"
+                   style="width: 100%; padding: 8px; box-sizing: border-box;">
+            {{ form.issue_title.errors }}
+        </div>
+
+        <div style="margin-bottom: 20px;">
+            <label for="issue_description" style="display: block; margin-bottom: 6px;">Issue description</label>
+            <textarea id="issue_description" name="issue_description" rows="5"
+                      style="width: 100%; padding: 8px; box-sizing: border-box;">{{ form.issue_description.value|default_if_none:'' }}</textarea>
+            {{ form.issue_description.errors }}
+        </div>
+
+        <button type="submit" style="padding: 10px 16px;">Submit issue</button>
+    </form>
+</div>
+
+<form method="post" action="{% url 'logout' %}">
+    {% csrf_token %}
+    <button typw="submit">Logout</button>
+</form>
+{% endblock %}
+

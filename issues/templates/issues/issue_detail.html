@@ -1,0 +1,23 @@
+{% extends "issues/base.html" %}
+
+{% block content %}
+    <h2>Title: {{ issue.issue_title }}</h2>
+    <p>Description: {{ issue.issue_description }}</p>
+    <form method="post">
+        {% csrf_token %}
+        <!--{{ form.as_p }} does the below job automatically-->
+        <p>Status: {{ form.status }} {{ form.status.errors }}</p>
+        <p>Priority: {{ form.priority }} {{ form.priority.errors }}</p>
+        <p>Category: {{ form.category }} {{ form.category.errors }}</p>
+        
+
+    </form>
+    <p>Created at: {{ issue.created_at }}</p>
+    <p>Updated at: {{ issue.updated_at }}</p>
+    <p>Name: {{ issue.reporter_name }}</p>
+    <p>Email: {{ issue.reporter_email }}</p>
+
+    <button type="submit">Save changes</button>
+
+{% endblock %}
+

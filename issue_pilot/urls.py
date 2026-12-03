@@ -17,8 +17,15 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import path
 from issues import views
+from django.contrib.auth import views as auth_views #gives acess to djangos existing login view
 
 urlpatterns = [
     path('admin/', admin.site.urls),
-    path("", views.home)
+    path("", views.home),
+    path('issues/report/', views.report_issue),
+    path('issues/thanks/<int:pk>/', views.issue_thanks),
+    path('login/', auth_views.LoginView.as_view(), name='login'),
+    path('logout/', auth_views.LogoutView.as_view(), name='logout'),
+    path('issues/list/', views.issue_list),
+    path('issues/<int:pk>/', views.issue_detail, name='issue_detail'),
 ]
