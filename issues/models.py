@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.db import models
 
 # Create your models here.
@@ -46,6 +47,87 @@ class Issue(models.Model):
 
     def __str__(self):
         return self.issue_title
+
+
+class Suggestion(models.Model):
+    # One row holds the whole AI answer for an issue: category, priority,
+    # summary, and response together.
+    #
+    # A separate row per field would only matter later, if a reviewer needs
+    # to accept the category and reject the priority on their own. For now
+    # the model returns one answer and the reviewer accepts, edits, or
+    # rejects that answer as a set.
+    #
+    # issue is a foreign key, not a one-to-one link, so a later run can
+    # store another full suggestion for the same issue without deleting
+    # the earlier one.
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pending"
+        ACCEPTED = "accepted", "Accepted"
+        EDITED = "edited", "Edited"
+        REJECTED = "rejected", "Rejected"
+
+    # The issue this suggestion belongs to. Delete the suggestion if that
+    # issue is deleted.
+    issue = models.ForeignKey(
+        Issue,
+        on_delete=models.CASCADE,
+        related_name="suggestions",
+    )
+
+    # Suggested values use the same choices as Issue. Blank means the model
+    # did not suggest that field.
+    suggested_category = models.CharField(
+        max_length=20,
+        choices=Issue.Category.choices,
+        blank=True,
+    )
+    suggested_priority = models.CharField(
+        max_length=1,
+        choices=Issue.Priority.choices,
+        blank=True,
+    )
+    suggested_summary = models.TextField(blank=True)
+    suggested_response = models.TextField(blank=True)
+
+    # Another issue this ticket might duplicate. Null when there is no match.
+    # SET_NULL keeps this suggestion if that other issue is deleted.
+    possible_duplicate = models.ForeignKey(
+        Issue,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="duplicate_suggestions",
+    )
+
+    # How sure the model was, usually between 0 and 1. Optional.
+    confidence = models.FloatField(null=True, blank=True)
+
+    status = models.CharField(
+        max_length=10,
+        choices=Status.choices,
+        default=Status.PENDING,
+    )
+
+    # Who reviewed it, and when. Both stay empty until a person decides.
+    reviewed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="reviewed_suggestions",
+    )
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+
+    # What the AI actually returned, kept verbatim for later checks.
+    model_name = models.CharField(max_length=100)
+    raw_output = models.TextField()
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"Suggestion for {self.issue}"
 
 
 
