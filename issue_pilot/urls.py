@@ -26,6 +26,6 @@ urlpatterns = [
     path('issues/thanks/<int:pk>/', views.issue_thanks),
     path('login/', auth_views.LoginView.as_view(), name='login'),
     path('logout/', auth_views.LogoutView.as_view(), name='logout'),
-    path('issues/list/', views.issue_list),
+    path('issues/list/', views.issue_list, name='issue_list'),
     path('issues/<int:pk>/', views.issue_detail, name='issue_detail'),
 ]

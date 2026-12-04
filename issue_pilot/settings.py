@@ -127,5 +127,7 @@ MAILERS = {
     },
 }
 
-LOGIN_URL = "/login/"
-LOGOUT_REDIRECT_URL = '/login/'
+LOGIN_URL = "/login/"                  # Where unauthenticated users go
+LOGIN_REDIRECT_URL = "/issues/"        # Where users go after logging in
+LOGOUT_REDIRECT_URL = "/login/"        # Where users go after logging out
+

@@ -32,16 +32,28 @@ def issue_list(request):
     #.order_by("-created_at")  # Newest first
     issues = Issue.objects.all().order_by("-created_at")
 
+    # request.GET.get - url query parameters
+    # request.GET.get('status') - get the value of the status query parameter from the URL
     status = request.GET.get('status')
     if status:
         issues = Issue.objects.filter(status=status)
+
+    # GET params and queryset filtering 
+    # GET request means the browser is asking the server to show or retrieve something, like the issue list.
+    # get is used to get the value of a query parameter from the URL.
 
     priority = request.GET.get('priority')
     if priority:
         issues = Issue.objects.filter(priority=priority)
 
-    p = Paginator(issues, 2)
+    category = request.GET.get("category")
+    if category:
+        issues = issues.filter(category=category)
+
+    p = Paginator(issues, 10) # 10 issues per page
+    # get page number from the URL
     page_num = request.GET.get('page')
+    # get the page object from the paginator
     page_obj = p.get_page(page_num)
 
     return render(request, "issues/issue_list.html", {"page_obj": page_obj})
@@ -53,11 +65,11 @@ def issue_detail(request, pk):
         form = update_IssueForm(request.POST, instance=issue)
         if form.is_valid():
             form.save()
-            return redirect('issue_detail', pk=issue.pk)
+            return redirect('issue_list')
     else:
 
         form = update_IssueForm(instance=issue)
-        return render(request, "issues/issue_detail.html", {'issue': issue, 'form': form})
+    return render(request, "issues/issue_detail.html", {'issue': issue, 'form': form})
 
 
 
