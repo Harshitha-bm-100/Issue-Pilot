@@ -1,20 +1,90 @@
 {% extends "issues/base.html" %}
 
 {% block content %}
+    {% if messages %}
+        {% for message in messages %}
+            <p>{{ message }}</p>
+        {% endfor %}
+    {% endif %}
+
     <h2>Title: {{ issue.issue_title }}</h2>
     <p>Description: {{ issue.issue_description }}</p>
-    <form method="post">
-        {% csrf_token %}
-        <!--{{ form.as_p }} does the below job automatically-->
-        <p>Status: {{ form.status }} {{ form.status.errors }}</p>
-        <p>Priority: {{ form.priority }} {{ form.priority.errors }}</p>
-        <p>Category: {{ form.category }} {{ form.category.errors }}</p>
-        <button type="submit">Save changes</button>
-    </form>
+    <p>Status: {{ issue.get_status_display }}</p>
+    <p>Priority: {{ issue.get_priority_display }}</p>
+    <p>Category: {{ issue.get_category_display }}</p>
+
+    {% if suggestion %}
+        <h3>Pending suggestion</h3>
+        <p>Category: {{ suggestion.get_suggested_category_display }}</p>
+        <p>Priority: {{ suggestion.get_suggested_priority_display }}</p>
+        <p>Summary: {{ suggestion.suggested_summary }}</p>
+        <p>Response: {{ suggestion.suggested_response }}</p>
+        <p>Confidence: {{ suggestion.confidence }}</p>
+        <p>Model: {{ suggestion.model_name }}</p>
+        {% if duplicate %}
+            <p>
+                Looks like #{{ duplicate.id }}
+                {% if duplicate.percent %}({{ duplicate.percent }}% similar){% endif %}
+                — {{ duplicate.title }}
+            </p>
+        {% endif %}
+        {% if user.is_staff %}
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="review_action" value="accepted">
+                <input type="hidden" name="suggestion_id" value="{{ suggestion.pk }}">
+                <button type="submit">Accept</button>
+            </form>
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="review_action" value="rejected">
+                <input type="hidden" name="suggestion_id" value="{{ suggestion.pk }}">
+                <button type="submit">Reject</button>
+            </form>
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="review_action" value="edited">
+                <input type="hidden" name="suggestion_id" value="{{ suggestion.pk }}">
+                <p>Category: {{ edit_form.category }} {{ edit_form.category.errors }}</p>
+                <p>Priority: {{ edit_form.priority }} {{ edit_form.priority.errors }}</p>
+                <p>Summary: {{ edit_form.summary }} {{ edit_form.summary.errors }}</p>
+                <p>Response: {{ edit_form.response }} {{ edit_form.response.errors }}</p>
+                <button type="submit">Edit</button>
+            </form>
+        {% endif %}
+    {% endif %}
+
+    {% if user.is_staff %}
+        <h3>Update issue</h3>
+        <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="review_action" value="status">
+            <p>Status: {{ form.status }} {{ form.status.errors }}</p>
+            <p>Priority: {{ form.priority }} {{ form.priority.errors }}</p>
+            <p>Category: {{ form.category }} {{ form.category.errors }}</p>
+            <button type="submit">Save changes</button>
+        </form>
+    {% endif %}
+
+    <h3>Audit trail</h3>
+    {% if audit_logs %}
+        <ul>
+            {% for entry in audit_logs %}
+                <li>
+                    {{ entry.created_at }} —
+                    {% if entry.actor %}{{ entry.actor }}{% else %}AI{% endif %} —
+                    {{ entry.get_action_display }} —
+                    before {{ entry.before }} —
+                    after {{ entry.after }}
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p>No decisions yet.</p>
+    {% endif %}
+
     <p>Created at: {{ issue.created_at }}</p>
     <p>Updated at: {{ issue.updated_at }}</p>
     <p>Name: {{ issue.reporter_name }}</p>
     <p>Email: {{ issue.reporter_email }}</p>
-
 {% endblock %}
-

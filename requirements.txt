@@ -1,0 +1,10 @@
+Django==6.1.4
+djangorestframework==3.18.3
+django-filter==26.2
+celery==5.7.0
+redis==8.2.0
+packaging==26.4
+pgvector==0.5.1
+sentence-transformers==6.3.0
+pydantic==2.14.4
+python-dotenv==1.2.4

@@ -10,10 +10,14 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 
+import os
 from pathlib import Path
+
+from dotenv import load_dotenv
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
+load_dotenv(BASE_DIR / ".env")
 
 
 # Quick-start development settings - unsuitable for production
@@ -37,7 +41,11 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
-    'issues.apps.IssuesConfig'
+    'django.contrib.postgres',
+    'issues.apps.IssuesConfig',
+    'rest_framework',
+    'rest_framework.authtoken',
+    'django_filters',
 ]
 
 MIDDLEWARE = [
@@ -73,12 +81,20 @@ WSGI_APPLICATION = 'issue_pilot.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
+# pgvector needs Postgres. The old SQLite file is not used for this.
 DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+    "default": {
+        "ENGINE": "django.db.backends.postgresql",
+        "NAME": os.environ.get("POSTGRES_DB", "issue_pilot_main"),
+        "USER": os.environ.get("POSTGRES_USER", "issue_pilot"),
+        "PASSWORD": os.environ.get("POSTGRES_PASSWORD", "issue_pilot"),
+        "HOST": os.environ.get("POSTGRES_HOST", "localhost"),
+        "PORT": os.environ.get("POSTGRES_PORT", "5433"),
     }
 }
+
+# The worker reads jobs from Redis. The web process only publishes them.
+CELERY_BROKER_URL = "redis://localhost:6379/0"
 
 
 # Password validation
@@ -127,7 +143,31 @@ MAILERS = {
     },
 }
 
+# Every API route requires a token unless a view says otherwise.
+REST_FRAMEWORK = {
+    "DEFAULT_AUTHENTICATION_CLASSES": [
+        "rest_framework.authentication.TokenAuthentication",
+    ],
+    "DEFAULT_PERMISSION_CLASSES": [
+        "rest_framework.permissions.IsAuthenticated",
+    ],
+    "DEFAULT_THROTTLE_CLASSES": [
+        "rest_framework.throttling.AnonRateThrottle",
+        "rest_framework.throttling.UserRateThrottle",
+    ],
+    "DEFAULT_THROTTLE_RATES": {
+        "anon": "20/minute",
+        "user": "100/minute",
+    },
+    "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
+    "PAGE_SIZE": 10,
+    "DEFAULT_FILTER_BACKENDS": [
+        "django_filters.rest_framework.DjangoFilterBackend",
+        "rest_framework.filters.SearchFilter",
+    ],
+}
+
 LOGIN_URL = "/login/"                  # Where unauthenticated users go
-LOGIN_REDIRECT_URL = "/issues/"        # Where users go after logging in
+LOGIN_REDIRECT_URL = "/issues/list/"   # Where users go after logging in
 LOGOUT_REDIRECT_URL = "/login/"        # Where users go after logging out
 

@@ -15,7 +15,7 @@ Including another URLconf
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
 from django.contrib import admin
-from django.urls import path
+from django.urls import include, path
 from issues import views
 from django.contrib.auth import views as auth_views #gives acess to djangos existing login view
 
@@ -28,4 +28,5 @@ urlpatterns = [
     path('logout/', auth_views.LogoutView.as_view(), name='logout'),
     path('issues/list/', views.issue_list, name='issue_list'),
     path('issues/<int:pk>/', views.issue_detail, name='issue_detail'),
+    path('api/', include('issues.api_urls')),
 ]

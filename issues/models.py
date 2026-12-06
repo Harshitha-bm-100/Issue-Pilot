@@ -1,5 +1,6 @@
 from django.conf import settings
 from django.db import models
+from pgvector.django import HnswIndex, VectorField
 
 # Create your models here.
 class Issue(models.Model):
@@ -42,8 +43,31 @@ class Issue(models.Model):
     category = models.CharField(choices = Category.choices, default = Category.AUTH)
     reporter_name = models.CharField(max_length = 50, help_text = 'Enter your name')
     reporter_email = models.EmailField(max_length = 50, help_text = 'Enter your email')
+    # The account that filed this ticket. Null on older rows. The API uses
+    # it so a reporter only sees their own issues.
+    reported_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="reported_issues",
+    )
     created_at = models.DateTimeField(auto_now = True)
     updated_at = models.DateTimeField(auto_now = True)
+    # Meaning of the title and description. Null until the embed task runs.
+    # 384 is the size of all-MiniLM-L6-v2.
+    embedding = VectorField(dimensions=384, null=True, blank=True)
+
+    class Meta:
+        indexes = [
+            HnswIndex(
+                name="issue_embedding_hnsw",
+                fields=["embedding"],
+                m=16,
+                ef_construction=64,
+                opclasses=["vector_cosine_ops"],
+            )
+        ]
 
     def __str__(self):
         return self.issue_title
@@ -128,6 +152,59 @@ class Suggestion(models.Model):
 
     def __str__(self):
         return f"Suggestion for {self.issue}"
+
+
+class AuditLog(models.Model):
+    # One row per decision. Rows are written once and then left alone,
+    # so the history of an issue cannot be rewritten later.
+
+    class Action(models.TextChoices):
+        AI_SUGGESTED = "ai_suggested", "AI suggested"
+        ACCEPTED = "accepted", "Accepted"
+        EDITED = "edited", "Edited"
+        REJECTED = "rejected", "Rejected"
+        STATUS_CHANGED = "status_changed", "Status changed"
+
+    issue = models.ForeignKey(
+        Issue,
+        on_delete=models.CASCADE,
+        related_name="audit_logs",
+    )
+    # Null when the decision was a manual status change, or when the
+    # suggestion row itself was removed later.
+    suggestion = models.ForeignKey(
+        Suggestion,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="audit_logs",
+    )
+    # Null when the actor is the model, not a person.
+    actor = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="audit_logs",
+    )
+    action = models.CharField(max_length=20, choices=Action.choices)
+    before = models.JSONField(default=dict)
+    after = models.JSONField(default=dict)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at"]
+
+    def save(self, *args, **kwargs):
+        if self.pk is not None:
+            raise ValueError("Audit log rows cannot be updated.")
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValueError("Audit log rows cannot be deleted.")
+
+    def __str__(self):
+        return f"{self.action} on issue {self.issue_id}"
 
 
 
