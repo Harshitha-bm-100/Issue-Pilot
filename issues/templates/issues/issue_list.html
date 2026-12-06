@@ -1,37 +1,79 @@
 {% extends "issues/base.html" %}
 
 {% block content %}
-<table border='1'>
-  <tr>
-    <th>Issue title</th>
-    <th>Status</th>
-    <th>Priority</th>
-    <th>Category</th>
-    <th>Age</th>
-  </tr>
-  {% for issue in page_obj %}
-    <tr>
-        <td>
-        <a href="{% url 'issue_detail' issue.pk %}">
-            {{ issue.issue_title }}
-        </a>
-        </td>
-        <td>{{ issue.status }}</td>
-        <td>{{ issue.priority }}</td>
-        <td>{{ issue.category }}</td>
-        <td>{{ issue.created_at|timesince }}</td> <!-- how long ago the issue was created -->
+    <h2>Staff queue</h2>
+    <form method="get">
+        <p>
+            <label>Search <input type="text" name="q" value="{{ query }}"></label>
+        </p>
+        <p>
+            <label>Status
+                <select name="status">
+                    <option value="">Any</option>
+                    {% for value, label in statuses %}
+                        <option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label>Priority
+                <select name="priority">
+                    <option value="">Any</option>
+                    {% for value, label in priorities %}
+                        <option value="{{ value }}" {% if priority == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label>Category
+                <select name="category">
+                    <option value="">Any</option>
+                    {% for value, label in categories %}
+                        <option value="{{ value }}" {% if category == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label>Assignee
+                <select name="assignee">
+                    <option value="">Anyone</option>
+                    <option value="unassigned" {% if assignee == "unassigned" %}selected{% endif %}>Unassigned</option>
+                    {% for staff_user in staff_users %}
+                        <option value="{{ staff_user.pk }}" {% if assignee == staff_user.pk|stringformat:"s" %}selected{% endif %}>{{ staff_user.username }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <button type="submit">Apply</button>
+        </p>
+    </form>
 
-    </tr>
-  {% endfor %}
-</table>
-{% if page_obj.has_previous %}
-    <a href="{% querystring page=page_obj.previous_page_number %}">Previous</a>
-{% endif %}
+    <table border="1">
+        <tr>
+            <th>Issue title</th>
+            <th>Status</th>
+            <th>Priority</th>
+            <th>Category</th>
+            <th>Assignee</th>
+            <th>Age</th>
+        </tr>
+        {% for issue in page_obj %}
+            <tr>
+                <td><a href="{% url 'issue_detail' issue.pk %}">{{ issue.issue_title }}</a></td>
+                <td>{{ issue.get_status_display }}</td>
+                <td>{{ issue.get_priority_display }}</td>
+                <td>{{ issue.get_category_display }}</td>
+                <td>{{ issue.assigned_to|default:"Unassigned" }}</td>
+                <td>{{ issue.created_at|timesince }}</td>
+            </tr>
+        {% empty %}
+            <tr><td colspan="6">No issues match.</td></tr>
+        {% endfor %}
+    </table>
 
-Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+    {% if page_obj.has_previous %}
+        <a href="{% querystring page=page_obj.previous_page_number %}">Previous</a>
+    {% endif %}
 
-{% if page_obj.has_next %}
-    <a href="{% querystring page=page_obj.next_page_number %}">Next</a>
-{% endif %}
+    Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+
+    {% if page_obj.has_next %}
+        <a href="{% querystring page=page_obj.next_page_number %}">Next</a>
+    {% endif %}
 {% endblock %}
-

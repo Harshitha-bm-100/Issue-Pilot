@@ -1,0 +1,25 @@
+{% extends "issues/base.html" %}
+
+{% block content %}
+    <h2>My issues</h2>
+    <table border="1">
+        <tr>
+            <th>Issue title</th>
+            <th>Status</th>
+            <th>Priority</th>
+            <th>Assignee</th>
+            <th>Age</th>
+        </tr>
+        {% for issue in issues %}
+            <tr>
+                <td><a href="{% url 'issue_detail' issue.pk %}">{{ issue.issue_title }}</a></td>
+                <td>{{ issue.get_status_display }}</td>
+                <td>{{ issue.get_priority_display }}</td>
+                <td>{{ issue.assigned_to|default:"Unassigned" }}</td>
+                <td>{{ issue.created_at|timesince }}</td>
+            </tr>
+        {% empty %}
+            <tr><td colspan="5">You have not reported an issue yet.</td></tr>
+        {% endfor %}
+    </table>
+{% endblock %}

@@ -23,27 +23,36 @@ class Issue(models.Model):
         UI = "UI", "UI"
         OTHER = "OTHER", "OTHER"
 
-    def IssueType(self):
-        return {
-            'Title' : self.issue_title,
-            'Description' : self.issue_description,
-        }
-
-    def reporter(self):
-        return {
-            'Name' : self.reporter_name,
-            'Email' : self.reporter_email,
-        }
-    
     issue_title = models.CharField(max_length = 100, help_text = 'Enter the type of issue')
     issue_description = models.TextField(max_length = 500, help_text = 'Enter a short description defining the issue')
     status = models.CharField(choices = Status.choices, default = Status.NEW)
-    priority = models.CharField(choices = Priority.choices, default = Priority.HIGH)
-    category = models.CharField(choices = Category.choices, default = Category.AUTH)
+    # Medium and Other until someone triages the ticket. High and Auth
+    # made every new report look urgent and already classified.
+    priority = models.CharField(choices = Priority.choices, default = Priority.MED)
+    category = models.CharField(choices = Category.choices, default = Category.OTHER)
     reporter_name = models.CharField(max_length = 50, help_text = 'Enter your name')
     reporter_email = models.EmailField(max_length = 50, help_text = 'Enter your email')
-    created_at = models.DateTimeField(auto_now = True)
-    updated_at = models.DateTimeField(auto_now = True)
+    # The account that filed the ticket. /issues/mine/ uses this, not the
+    # typed email, so a reporter cannot see someone else's issues.
+    reporter = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="reported_issues",
+    )
+    # Staff member working the ticket. Empty until someone assigns it.
+    assigned_to = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="assigned_issues",
+    )
+    # Set once, when the row is created. auto_now would move this on every
+    # edit and break "newest first" ordering.
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):
         return self.issue_title
@@ -70,6 +79,11 @@ class Suggestion(models.Model):
 
     # The issue this suggestion belongs to. Delete the suggestion if that
     # issue is deleted.
+
+    # A suggestion belongs to one Issue - suggestion.issue
+    # An Issue can have multiple Suggestions. issue.suggestions.all()
+    # ForeignKey is a one-to-many relationship - one Issue can have many Suggestions
+
     issue = models.ForeignKey(
         Issue,
         on_delete=models.CASCADE,
@@ -83,11 +97,13 @@ class Suggestion(models.Model):
         choices=Issue.Category.choices,
         blank=True,
     )
+
     suggested_priority = models.CharField(
         max_length=1,
         choices=Issue.Priority.choices,
         blank=True,
     )
+
     suggested_summary = models.TextField(blank=True)
     suggested_response = models.TextField(blank=True)
 
@@ -112,7 +128,8 @@ class Suggestion(models.Model):
 
     # Who reviewed it, and when. Both stay empty until a person decides.
     reviewed_by = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
+        settings.AUTH_USER_MODEL, # use the User model configured for this project.
+        #The User model stores accounts that can log in to the application. This is a Django built-in model.
         null=True,
         blank=True,
         on_delete=models.SET_NULL,

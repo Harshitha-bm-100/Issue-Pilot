@@ -3,14 +3,21 @@
 {% block content %}
     <h2>Title: {{ issue.issue_title }}</h2>
     <p>Description: {{ issue.issue_description }}</p>
+    {% if user.is_staff %}
     <form method="post">
         {% csrf_token %}
-        <!--{{ form.as_p }} does the below job automatically-->
         <p>Status: {{ form.status }} {{ form.status.errors }}</p>
         <p>Priority: {{ form.priority }} {{ form.priority.errors }}</p>
         <p>Category: {{ form.category }} {{ form.category.errors }}</p>
+        <p>Assignee: {{ form.assigned_to }} {{ form.assigned_to.errors }}</p>
         <button type="submit">Save changes</button>
     </form>
+    {% else %}
+    <p>Status: {{ issue.get_status_display }}</p>
+    <p>Priority: {{ issue.get_priority_display }}</p>
+    <p>Category: {{ issue.get_category_display }}</p>
+    <p>Assignee: {{ issue.assigned_to|default:"Unassigned" }}</p>
+    {% endif %}
     <p>Created at: {{ issue.created_at }}</p>
     <p>Updated at: {{ issue.updated_at }}</p>
     <p>Name: {{ issue.reporter_name }}</p>

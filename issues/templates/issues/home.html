@@ -1,0 +1,14 @@
+{% extends "issues/base.html" %}
+
+{% block content %}
+    <p>Report a problem, then follow its status.</p>
+    {% if user.is_authenticated %}
+        <p><a href="{% url 'report_issue' %}">Report an issue</a></p>
+        <p><a href="{% url 'issue_mine' %}">My issues</a></p>
+        {% if user.is_staff %}
+            <p><a href="{% url 'issue_list' %}">Staff queue</a></p>
+        {% endif %}
+    {% else %}
+        <p><a href="{% url 'login' %}">Log in</a></p>
+    {% endif %}
+{% endblock %}
