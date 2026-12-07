@@ -86,16 +86,10 @@ Suggestions produced by Codex are labeled `codex-cli` (or whatever `CODEX_MODEL`
 
 ## Look at the tables
 
-Connect to the app database. The password is the one in `.env` (`issue_pilot` if you used the Docker command above).
+`psql` does not need to be installed on the Mac. Open SQL inside the running database container. `docker ps` shows the name; the one for this project is `issue-pilot-db-1`.
 
 ```bash
-PGPASSWORD=issue_pilot psql -h localhost -p 5433 -U issue_pilot -d issue_pilot_main
-```
-
-If `psql` is not installed on the Mac, open a shell inside the database container instead. The name is whatever `docker ps` shows.
-
-```bash
-docker exec -it issue-pilot-db psql -U issue_pilot -d issue_pilot_main
+docker exec -it issue-pilot-db-1 psql -U issue_pilot -d issue_pilot_main
 ```
 
 List the tables, then read the three app tables. The embedding column is a long vector, so these queries leave it out.
@@ -126,14 +120,6 @@ ORDER BY id;
 ```
 
 `\q` leaves `psql`.
-
-## Tests
-
-Postgres must be running. Django creates a throwaway database named `test_issue_pilot_main`.
-
-```bash
-python manage.py test
-```
 
 ## Project details
 
